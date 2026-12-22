@@ -12,7 +12,7 @@ const cards = $$('.proj'); cards.forEach(c => attachScene($('canvas', c), c.data
 /* ------------------------------------------------ filter, search and show all */
 const norm = v => v.toLowerCase().replace(/[₀-₉]/g, c => c.charCodeAt(0) - 8320).normalize('NFKD').replace(/[\u0300-\u036f\s_–—-]+/g, '');
 const cname = Object.fromEntries(CATEGORIES.map(c => [c.id, c.label])), hay = PROJECTS.map(p => norm([p.title, p.desc, p.date, p.status, p.tools.join(' '), cname[p.cat], p.en || ''].join(' ')));
-let cat = 'all', open = false, ev = ''; const FIRST = 12, proof = p => ({ '': 1, pdf: p.pdfs, demo: DEMOS[p.id] || p.id === 'tinyml', meas: /measured|probing/i.test(p.en ? p.en : p.status) })[ev];
+let cat = 'all', open = false, ev = ''; const FIRST = innerWidth <= 640 ? 6 : 12, proof = p => ({ '': 1, pdf: p.pdfs, demo: DEMOS[p.id] || p.id === 'tinyml', meas: /measured|probing/i.test(p.en ? p.en : p.status) })[ev];
 function apply(first) {
   const q = $('#pq').value, whole = norm(q), words = q.trim().split(/\s+/).map(norm).filter(Boolean), browse = cat === 'all' && !whole && !ev; let n = 0, total = 0;
   cards.forEach((c, i) => { const hit = proof(PROJECTS[i]) && (cat === 'all' || c.dataset.cat === cat) && (hay[i].includes(whole) || words.every(w => hay[i].includes(w))), s = hit && (!browse || open || n < FIRST); if (hit) total++; if (s) n++; c.classList.toggle('hide', !s); if (s && !first) c.classList.add('in'); c.style.viewTransitionName = s && n <= 12 ? 'c-' + c.dataset.id : 'none' });
@@ -51,7 +51,7 @@ const openProject = id => { location.href = withLang('project.html#' + id) };
 if (!calm) document.addEventListener('click', e => { if (e.target.closest('a,button,input,label,svg,iframe,model-viewer,.lab')) return; const i = document.createElement('i'); i.className = 'ping'; i.style.left = e.clientX + 'px'; i.style.top = e.clientY + 'px'; document.body.append(i); setTimeout(() => i.remove(), 1700) });
 
 /* ------------------------------------------------ research website preview, loaded when it comes near */
-{ const f = $('#rlw'), io = onView(f, v => { if (v) { io.disconnect(); if (!f.src) f.src = withLang(f.dataset.src) } }, { rootMargin: '400px' }) }
+if (innerWidth >= 760) { const f = $('#rlw'), io = onView(f, v => { if (v) { io.disconnect(); if (!f.src) f.src = withLang(f.dataset.src) } }, { rootMargin: '400px' }) }
 
 /* ------------------------------------------------ signal chain: my projects in the order a radio receiver uses them.
    Point at a stage: the screen shows the waveform going in and coming out. Each output is the next stage's input. */
@@ -71,7 +71,16 @@ if (!calm) document.addEventListener('click', e => { if (e.target.closest('a,but
     { k: 'res', id: 'vco80', n: '80 GHz research', p: 'TIMA Laboratory, ongoing', f: 'The next step for the oscillator', i: '2.45 GHz', o: '80 GHz', t: 'Takes the same kind of oscillator to 80 GHz, a wave about 33 times faster.', h: 'At TIMA, I compare three kinds of simulation to study how it starts and tunes.' }],
     WIRE = [['ant', 'filt'], ['filt', 'mat'], ['mat', 'lna'], ['lna', 'mix'], ['mix', 'adc'], ['adc', 'dem'], ['dem', 'ctl'], ['osc', 'div'], ['div', 'mix'], ['res', 'osc']], PATH = 8;
   box.insertAdjacentHTML('beforeend', S.map((s, i) => `<a class="stg g-${s.k}" data-i="${i}" href="project.html#${s.id}"><canvas></canvas><b>${i < PATH ? `<i>${i + 1}</i>` : ''}<span>${s.n}</span></b><small>${s.p}</small></a>`).join(''));
-  const els = $$('.stg', box), by = k => els[S.findIndex(s => s.k === k)]; els.forEach((e, i) => attachScene($('canvas', e), S[i].id, e));
+  const PH = innerWidth <= 640, els = $$('.stg', box), by = k => els[S.findIndex(s => s.k === k)]; els.forEach((e, i) => attachScene($('canvas', e), S[i].id, e));
+  /* phones: the stages become one row to swipe, with the waveform right under it */
+  const strip = document.createElement('div'); let mute = 0;
+  const centre = (i, smooth) => { const e = els[i]; mute = performance.now() + 700; strip.scrollTo({ left: e.offsetLeft - (strip.clientWidth - e.offsetWidth) / 2, behavior: smooth && !calm ? 'smooth' : 'auto' }) };
+  if (PH) {
+    box.classList.add('ph'); strip.className = 'strip'; els.forEach((e, i) => { strip.append(e); if (i < PATH - 1) strip.insertAdjacentHTML('beforeend', '<i class="ar" aria-hidden="true"></i>') }); box.prepend(strip);
+    strip.addEventListener('touchstart', () => hold = 9e15, { passive: true });
+    strip.addEventListener('scroll', () => { if (performance.now() < mute) return; const m = strip.scrollLeft + strip.clientWidth / 2; let b = 0; els.forEach((e, i) => { if (Math.abs(e.offsetLeft + e.offsetWidth / 2 - m) < Math.abs(els[b].offsetLeft + els[b].offsetWidth / 2 - m)) b = i }); pick(b) }, { passive: true });
+    els.forEach((e, i) => e.addEventListener('click', v => { if (i !== on || !e.dataset.seen) { v.preventDefault(); hold = 9e15; e.dataset.seen = 1; pick(i); centre(i, true) } }));
+  }
   function wires() {
     const r = box.getBoundingClientRect(); svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`); if (innerWidth < 1000) { svg.innerHTML = ''; return }
     svg.innerHTML = WIRE.map(([a, b]) => { const p = by(a).getBoundingClientRect(), q = by(b).getBoundingClientRect(), h = Math.abs(p.top - q.top) < 20, dn = q.top > p.top, y = (dn ? q.top : q.bottom) - r.top, d = h ? `M${p.right - r.left} ${p.top - r.top + p.height / 2}H${q.left - r.left}` : `M${p.left - r.left + p.width / 2} ${(dn ? p.bottom : p.top) - r.top}V${y}`, x2 = h ? q.left - r.left : p.left - r.left + p.width / 2, y2 = h ? p.top - r.top + p.height / 2 : y, am = ['osc', 'div', 'res'].includes(a) ? ' am' : '', tip = h ? `M${x2 - 9} ${y2 - 6}L${x2} ${y2}L${x2 - 9} ${y2 + 6}` : `M${x2 - 6} ${y2 + (dn ? -9 : 9)}L${x2} ${y2}L${x2 + 6} ${y2 + (dn ? -9 : 9)}`;
@@ -103,7 +112,7 @@ if (!calm) document.addEventListener('click', e => { if (e.target.closest('a,but
     res: [(g, a, b, m, h, t, c) => line(g, a, b, m, x => h * .3 * N(x * .045 - t * 2), c), (g, a, b, m, h, t, c) => line(g, a, b, m, x => h * .3 * N(x * 1.47 - t * 9), c, 1.3, .4)]
   };
   let on = 0, sw = 0, hold = 0, vis = false, last = 0;
-  const write = () => { const s = S[on]; cap.innerHTML = `<b>${on < PATH ? `<i>${on + 1}</i>` : ''}<span>${s.n}</span>${s.f ? `<small>${s.f}</small>` : ''}</b><span>${s.t}</span><span class="how"><strong>How I did it:</strong> <span>${s.h}</span></span>` };
+  const write = () => { const s = S[on]; cap.innerHTML = `<b>${on < PATH ? `<i>${on + 1}</i>` : ''}<span>${s.n}</span>${s.f ? `<small>${s.f}</small>` : ''}</b><span>${s.t}</span><span class="how"><strong>How I did it:</strong> <span>${s.h}</span></span>${PH ? `<a class="xp-link" href="${withLang('project.html#' + s.id)}">See this project ↗</a>` : ''}` };
   const pick = (i, h) => { if (h) hold = performance.now() + h; if (i === on) return; on = i; sw = performance.now(); els.forEach((e, k) => e.classList.toggle('on', k === on)); write(); if (calm) frame(0) };
   function frame(n) {
     const [g, w, h] = fit(cv), t = calm ? 2.2 : n / 1000, k = calm ? 1 : Math.min(1, (n - sw) / 650), c = w / 2, sm = w < 480, m = h * .56, e = 1 - (1 - k) ** 2, s = S[on], a = sm ? 6 : 14, gap = sm ? 13 : 20;
@@ -118,10 +127,10 @@ if (!calm) document.addEventListener('click', e => { if (e.target.closest('a,but
     g.strokeStyle = 'rgba(255,184,77,.75)'; g.lineWidth = 2; g.beginPath(); g.moveTo(c, 0); g.lineTo(c, h); g.stroke(); const r = sm ? 9 : 14; g.fillStyle = AM; g.beginPath(); g.arc(c, m, r, 0, 7); g.fill(); g.strokeStyle = '#081631'; g.lineWidth = sm ? 2.2 : 3; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(c - r * .22, m - r * .45); g.lineTo(c + r * .3, m); g.lineTo(c - r * .22, m + r * .45); g.stroke(); g.lineCap = 'butt';
     for (const [x, q, u, col] of [[a, 'In', s.i, BL], [c + gap - (sm ? 5 : 6), 'Out', s.o, AM]]) { const z = sm ? 12.5 : 16; lab(g, tr(q) + (LANG === 'fr' ? '\u00A0: ' : ': '), x, sm ? 13 : 20, col, 'left', z, 700); const d = g.measureText(tr(q) + (LANG === 'fr' ? '\u00A0: ' : ': ')).width; lab(g, tr(u), x + d, sm ? 13 : 20, '#EDF4FD', 'left', z, 500) }
   }
-  const loop = n => { if (!vis) return; requestAnimationFrame(loop); if (n > hold && n - sw > 4800) pick((on + 1) % PATH); if (n - last < 28) return; last = n; frame(n) };
-  els.forEach((e, i) => { e.addEventListener('pointerenter', v => { if (v.pointerType !== 'touch') pick(i, 9e9) }); e.addEventListener('focus', () => pick(i, 9e9)); for (const v of ['pointerleave', 'blur']) e.addEventListener(v, () => hold = performance.now() + 4000) });
+  const loop = n => { if (!vis) return; requestAnimationFrame(loop); if (n > hold && n - sw > 4800) { pick((on + 1) % PATH); if (PH) centre(on, true) } if (n - last < 28) return; last = n; frame(n) };
+  els.forEach((e, i) => { e.addEventListener('pointerenter', v => { if (v.pointerType !== 'touch') pick(i, 9e9) }); e.addEventListener('focus', () => { if (!PH) pick(i, 9e9) }); for (const v of ['pointerleave', 'blur']) e.addEventListener(v, () => hold = performance.now() + 4000) });
   /* phones and tablets: the stage changes as you scroll past the pictures */
-  addEventListener('scroll', () => { if (innerWidth >= 1000 || !vis && !calm) return; const f = $('.scp', box).getBoundingClientRect(), y = f.bottom + (innerHeight - f.bottom) * .3; if (els[0].getBoundingClientRect().top > y || f.top > 90) return; let row = els.filter(e => { const r = e.getBoundingClientRect(); return r.top <= y && r.bottom + 14 > y }); if (!row.length) return; const r = row[0].getBoundingClientRect(), q = clamp(Math.floor((y - r.top) / (r.height + 14) * row.length), 0, row.length - 1); pick(els.indexOf(row[q]), 5000) }, { passive: true });
+  addEventListener('scroll', () => { if (PH || innerWidth >= 1000 || !vis && !calm) return; const f = $('.scp', box).getBoundingClientRect(), y = f.bottom + (innerHeight - f.bottom) * .3; if (els[0].getBoundingClientRect().top > y || f.top > 90) return; let row = els.filter(e => { const r = e.getBoundingClientRect(); return r.top <= y && r.bottom + 14 > y }); if (!row.length) return; const r = row[0].getBoundingClientRect(), q = clamp(Math.floor((y - r.top) / (r.height + 14) * row.length), 0, row.length - 1); pick(els.indexOf(row[q]), 5000) }, { passive: true });
   els[0].classList.add('on'); write(); new ResizeObserver(() => { wires(); if (calm) frame(0) }).observe(box); document.fonts.ready.then(() => { wires(); if (calm) frame(0) });
   onView(cv, v => { const w = vis; vis = v && !calm; if (vis && !w) { sw = performance.now(); requestAnimationFrame(loop) } else if (v && calm) frame(0) });
 })();
@@ -131,20 +140,33 @@ $('#vcf').addEventListener('click', () => { const t = ['BEGIN:VCARD', 'VERSION:3
 $('#share').addEventListener('click', async e => { const b = e.currentTarget, u = 'https://abdullaxd-17.github.io/abdullahbasit/' + (LANG === 'fr' ? '?lang=fr' : ''); try { await navigator.clipboard.writeText(u); b.textContent = 'Link copied' } catch { b.textContent = u } setTimeout(() => b.textContent = 'Copy the link', 2600) });
 
 /* ------------------------------------------------ presentations inside the TIMA and CSUG experience cards.
-   The CSUG one is large (3D boards), so phones load it only after a tap. */
-/* the CSUG deck needs a wide page, so on small screens it is drawn 1000 px wide and scaled to fit */
-const small = f => { const i = $('iframe', f), fit = () => { const k = f.clientWidth / 1000; i.style.cssText = k < .9 ? `width:1000px;height:${f.clientHeight / k}px;transform:scale(${k});transform-origin:0 0;place-self:start` : '' }; fit(); addEventListener('resize', fit) };
-[['TIMA Laboratory', 'research/index.html', 'My research presentation, 16 slides', ''], ['Centre Spatial Universitaire de Grenoble', 'https://abdullaxd-17.github.io/M1_Internship_Presentation/', 'My CSUG internship presentation, 25 slides', 'assets/img/csug-deck.webp']].forEach(([org, url, name, pic]) => {
-  const c = $$('#xpList .xp-card').find(e => $('.xp-org', e).textContent === org), src = /^http/.test(url) ? url : withLang(url);
-  c.insertAdjacentHTML('beforeend', `<div class="xp-deck${pic ? ' pic' : ''}"><div class="rlw-bar"><i></i><i></i><i></i><span>${name}</span><a href="${url}" target="_blank" rel="noopener">Full screen ↗</a></div><div class="xp-f"${pic ? ` style="background-image:url(${pic})"` : ''}></div></div>`);
-  const f = $('.xp-f', c), load = () => { f.innerHTML = `<iframe src="${src}" title="${name}" allow="fullscreen" allowfullscreen></iframe>`; if (pic) small(f) };
-  if (pic && innerWidth < 1000) { f.innerHTML = '<button type="button" class="btn btn-primary">Play the presentation</button>'; $('button', f).addEventListener('click', load) }
-  else { const io = onView(f, v => { if (v) { io.disconnect(); load() } }, { rootMargin: pic ? '0px' : '300px' }) }
+   Phones show the first slide and open the presentation on its own page, where it is readable. */
+const SMALL = innerWidth < 760, CSUG = 'https://abdullaxd-17.github.io/M1_Internship_Presentation/', TIMA = withLang('research/index.html'), POST = { t: `assets/img/tima-deck${LANG === 'fr' ? '-fr' : ''}.webp`, c: 'assets/img/csug-deck.webp' };
+const poster = (href, pic) => `<a class="poster" href="${href}"><img src="${pic}" alt="" loading="lazy"><span class="btn btn-primary">Open the presentation</span></a>`;
+[['TIMA Laboratory', TIMA, 'My research presentation, 16 slides', POST.t], ['Centre Spatial Universitaire de Grenoble', SMALL ? withLang('live/csug.html') : CSUG, 'My CSUG internship presentation, 25 slides', POST.c]].forEach(([org, url, name, pic], k) => {
+  const c = $$('#xpList .xp-card').find(e => $('.xp-org', e).textContent === org);
+  if (SMALL) { $$('.xp-link', c).forEach(a => { if (a.getAttribute('href') === CSUG) a.href = url }); c.insertAdjacentHTML('beforeend', `<div class="xp-deck"><div class="rlw-bar"><span>${name}</span></div>${poster(url, pic)}</div>`); return }
+  c.insertAdjacentHTML('beforeend', `<div class="xp-deck${k ? ' pic' : ''}"><div class="rlw-bar"><i></i><i></i><i></i><span>${name}</span><a href="${url}" target="_blank" rel="noopener">Full screen ↗</a></div><div class="xp-f"${k ? ` style="background-image:url(${pic})"` : ''}></div></div>`);
+  const f = $('.xp-f', c), io = onView(f, v => { if (v) { io.disconnect(); f.innerHTML = `<iframe src="${url}" title="${name}" allow="fullscreen" allowfullscreen></iframe>` } }, { rootMargin: k ? '0px' : '300px' });
 });
+
+/* ------------------------------------------------ small touches for phones and tablets */
+if (TOUCHY) {
+  $('#projects .sheet-sub').textContent = 'Slide a finger across a picture to change its signal. Every project has its own page with the numbers, the full report and any live demo.';
+  if (innerWidth <= 640) $('#chain .sheet-sub').textContent = 'Placed in the order a radio receiver uses them. Swipe through the stages to see the signal go in and come out. Each stage passes its signal to the next one.';
+  else $('#chain .sheet-sub').textContent = 'Placed in the order a radio receiver uses them. Scroll or tap to see the signal go in and come out. Each stage passes its signal to the next one.';
+}
+if (innerWidth <= 640) {
+  /* skills: the first ones, then all on request */
+  const g = $('#skGrid'), all = document.createElement('div'); all.className = 'more sk-more'; all.innerHTML = `<button class="btn btn-ghost" type="button">Show all ${SKILLS.length} tools</button>`; g.after(all); g.classList.add('short');
+  const full = () => { g.classList.remove('short'); all.remove(); $('#skCount').hidden = false }; $('#skCount').hidden = true; $('button', all).addEventListener('click', full); $('#skChips').addEventListener('click', full);
+  /* the back-to-top button stays out of the way while reading down */
+  let y0 = scrollY; addEventListener('scroll', () => { if (Math.abs(scrollY - y0) > 6) { document.body.classList.toggle('down', scrollY > y0); y0 = scrollY } }, { passive: true });
+}
 
 /* ------------------------------------------------ research chapters move the embedded website to a slide */
 const CHAPTERS = [[2, 'The plan'], [3, 'One month of work'], [5, 'Resonator'], [6, 'Oscillator core'], [7, 'Negative conductance'], [9, 'Reading the plots'], [10, 'Three simulations'], [12, 'Results'], [14, 'Beating'], [15, 'Where it stands']];
-{ const w = $('#chap'), f = $('#rlw'), base = withLang('research/index.html'); w.innerHTML = CHAPTERS.map(([n, s]) => `<button type="button" data-n="${n}">${s}</button>`).join(''); w.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('button', w).forEach(x => x.setAttribute('aria-pressed', x === b)); f.src = base + '#' + b.dataset.n; $('#rlwgo').href = base + '#' + b.dataset.n; if (innerWidth < 1060) f.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }) }) }
+{ const w = $('#chap'), f = $('#rlw'), base = TIMA; if (SMALL) f.outerHTML = poster(TIMA, POST.t); w.innerHTML = CHAPTERS.map(([n, s]) => `<button type="button" data-n="${n}">${s}</button>`).join(''); w.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (SMALL) { location.href = base + '#' + b.dataset.n; return } $$('button', w).forEach(x => x.setAttribute('aria-pressed', x === b)); f.src = base + '#' + b.dataset.n; $('#rlwgo').href = base + '#' + b.dataset.n; if (innerWidth < 1060) f.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }) }) }
 
 /* ------------------------------------------------ search everything: / or Ctrl K */
 (() => {

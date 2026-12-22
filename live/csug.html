@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CSUG internship presentation | Abdullah Basit</title><meta name="robots" content="noindex">
+<script src="../assets/lang.js"></script>
+<style>html,body{margin:0;height:100%;background:#070d1a;color:#eaf2ff;font:500 16px/1.45 system-ui,-apple-system,sans-serif;overflow:hidden}body{position:fixed;inset:0;display:flex;flex-direction:column}.fr-wait body{visibility:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 18px 10px}.top a,.nav button{color:#9ad1ff;text-decoration:none;font:600 16px system-ui,sans-serif;min-height:46px;display:grid;place-items:center}
+#f{flex:1;position:relative;overflow:hidden}#f iframe{position:absolute;border:0;transform-origin:0 0;background:#070d1a}
+p{margin:0;padding:0 22px 12px;text-align:center;color:#b9cbe6}.nav{display:flex;gap:12px;padding:0 18px calc(16px + env(safe-area-inset-bottom))}.nav button{flex:1;border:1px solid #35527f;border-radius:12px;background:#0f2750;font-size:24px;min-height:54px}
+.nav[hidden],.pick{display:none!important}@media (orientation:landscape){.top,p,.nav{display:none}}</style></head>
+<body><div class="top"><a href="../index.html#experience">Back to the portfolio</a></div><div id="f"><iframe src="https://abdullaxd-17.github.io/M1_Internship_Presentation/" title="CSUG internship presentation" allow="fullscreen" allowfullscreen></iframe></div>
+<p>Swipe or use the arrows. Turn your phone sideways for a bigger view.</p><div class="nav" hidden><button type="button" data-b="navPrev" aria-label="Previous slide">‹</button><button type="button" data-b="navNext" aria-label="Next slide">›</button></div>
+<script>
+/* the presentation needs a wide page: it is drawn 1100 px wide or more and scaled to the screen */
+const f = document.getElementById('f'), i = f.firstElementChild, nav = document.querySelector('.nav');
+const fit = () => { const W = f.clientWidth, H = f.clientHeight, w = Math.max(1100, W), k = W / w, h = Math.min(H / k, Math.max(w * 9 / 16, W > H ? H / k : 0)); i.style.cssText = `width:${w}px;height:${h}px;transform:scale(${k});left:0;top:${Math.max(0, (H - h * k) / 2)}px` };
+fit(); addEventListener('resize', fit);
+i.addEventListener('load', () => { try { if (i.contentDocument.getElementById('navNext')) nav.hidden = false } catch { } });
+nav.style.display = ''; nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) i.contentDocument.getElementById(b.dataset.b).click() });
+</script><script src="../assets/fr.js"></script><script src="../assets/i18n.js"></script></body></html>

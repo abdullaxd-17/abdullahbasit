@@ -419,5 +419,6 @@ Object.assign(FR, {
 "no result": "aucun résultat",
 "small-signal": "petit signal",
 "harmonic balance": "équilibrage harmonique",
-"amplitude": "amplitude"
+"amplitude": "amplitude",
+"Turn your phone sideways to read these slides.": "Tournez votre téléphone pour lire ces diapositives."
 });
