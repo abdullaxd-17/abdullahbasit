@@ -134,7 +134,7 @@ $('#share').addEventListener('click', async e => { const b = e.currentTarget, u 
    The CSUG one is large (3D boards), so phones load it only after a tap. */
 /* the CSUG deck needs a wide page, so on small screens it is drawn 1000 px wide and scaled to fit */
 const small = f => { const i = $('iframe', f), fit = () => { const k = f.clientWidth / 1000; i.style.cssText = k < .9 ? `width:1000px;height:${f.clientHeight / k}px;transform:scale(${k});transform-origin:0 0;place-self:start` : '' }; fit(); addEventListener('resize', fit) };
-[['TIMA Laboratory', 'research/index.html', 'My research presentation, 14 slides', ''], ['Centre Spatial Universitaire de Grenoble', 'https://abdullaxd-17.github.io/M1_Internship_Presentation/', 'My CSUG internship presentation, 25 slides', 'assets/img/csug-deck.webp']].forEach(([org, url, name, pic]) => {
+[['TIMA Laboratory', 'research/index.html', 'My research presentation, 16 slides', ''], ['Centre Spatial Universitaire de Grenoble', 'https://abdullaxd-17.github.io/M1_Internship_Presentation/', 'My CSUG internship presentation, 25 slides', 'assets/img/csug-deck.webp']].forEach(([org, url, name, pic]) => {
   const c = $$('#xpList .xp-card').find(e => $('.xp-org', e).textContent === org), src = /^http/.test(url) ? url : withLang(url);
   c.insertAdjacentHTML('beforeend', `<div class="xp-deck${pic ? ' pic' : ''}"><div class="rlw-bar"><i></i><i></i><i></i><span>${name}</span><a href="${url}" target="_blank" rel="noopener">Full screen ↗</a></div><div class="xp-f"${pic ? ` style="background-image:url(${pic})"` : ''}></div></div>`);
   const f = $('.xp-f', c), load = () => { f.innerHTML = `<iframe src="${src}" title="${name}" allow="fullscreen" allowfullscreen></iframe>`; if (pic) small(f) };
@@ -143,7 +143,7 @@ const small = f => { const i = $('iframe', f), fit = () => { const k = f.clientW
 });
 
 /* ------------------------------------------------ research chapters move the embedded website to a slide */
-const CHAPTERS = [[2, 'The plan'], [3, 'One month of work'], [5, 'Resonator'], [6, 'Oscillator core'], [7, 'Negative conductance'], [9, 'Reading the plots'], [10, 'Three simulations'], [12, 'Beating'], [13, 'Where it stands']];
+const CHAPTERS = [[2, 'The plan'], [3, 'One month of work'], [5, 'Resonator'], [6, 'Oscillator core'], [7, 'Negative conductance'], [9, 'Reading the plots'], [10, 'Three simulations'], [12, 'Results'], [14, 'Beating'], [15, 'Where it stands']];
 { const w = $('#chap'), f = $('#rlw'), base = withLang('research/index.html'); w.innerHTML = CHAPTERS.map(([n, s]) => `<button type="button" data-n="${n}">${s}</button>`).join(''); w.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('button', w).forEach(x => x.setAttribute('aria-pressed', x === b)); f.src = base + '#' + b.dataset.n; $('#rlwgo').href = base + '#' + b.dataset.n; if (innerWidth < 1060) f.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }) }) }
 
 /* ------------------------------------------------ search everything: / or Ctrl K */

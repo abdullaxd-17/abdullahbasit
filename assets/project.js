@@ -1,7 +1,7 @@
 /* Builds one project page from data.js. The address names the project: project.html#wilkinson */
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const RFR = { vco24: 1, lna: 1, mixer: 1, match: 1, gmid: 1, acm2: 1, csamp: 1, mim: 1, patch: 1, inverter: 1, diplexer: 1 }, CH = [[2, 'The plan'], [3, 'One month of work'], [5, 'Resonator'], [6, 'Oscillator core'], [7, 'Negative conductance'], [9, 'Reading the plots'], [10, 'Three simulations'], [12, 'Beating'], [13, 'Where it stands']];
+  const RFR = { vco24: 1, lna: 1, mixer: 1, match: 1, gmid: 1, acm2: 1, csamp: 1, mim: 1, patch: 1, inverter: 1, diplexer: 1 }, CH = [[2, 'The plan'], [3, 'One month of work'], [5, 'Resonator'], [6, 'Oscillator core'], [7, 'Negative conductance'], [9, 'Reading the plots'], [10, 'Three simulations'], [12, 'Results'], [14, 'Beating'], [15, 'Where it stands']];
   /* nearest projects: shared tools first, then the same field */
   const related = p => PROJECTS.filter(q => q !== p && !(q.id === 'vco80' && RFR[p.id])).map(q => [q, q.tools.filter(t => p.tools.includes(t)).length * 2 + (q.cat === p.cat ? 3 : 0) + (q.freq && q.freq === p.freq ? 2 : 0)]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
   const cat = Object.fromEntries(CATEGORIES.map(c => [c.id, c.label])), pdf = h => h.includes('.pdf'), here = h => !h.startsWith('http') || h.includes('github.io');
