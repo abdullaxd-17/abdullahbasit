@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STM32L432KC | Stable Human Hand Particle Twin</title>
+
+  <style>
+    :root {
+      --bg0:#020617;
+      --bg1:#071b38;
+      --panel:rgba(2,12,31,.76);
+      --line:rgba(125,211,252,.23);
+      --text:#eaf7ff;
+      --muted:#93b8d6;
+      --cyan:#38bdf8;
+      --cyan2:#67e8f9;
+      --good:#22d3ee;
+      --warn:#facc15;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin:0;
+      width:100%;
+      height:100%;
+      overflow:hidden;
+      background:#020617;
+      color:var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    body::before {
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      background:
+        radial-gradient(circle at 50% 47%, rgba(56,189,248,.16), transparent 32%),
+        radial-gradient(circle at 74% 16%, rgba(29,78,216,.20), transparent 25%),
+        linear-gradient(145deg,#010713,var(--bg1) 48%,#020617 100%);
+    }
+
+    body::after {
+      content:"";
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      z-index:0;
+      background-image:
+        linear-gradient(rgba(125,211,252,.043) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125,211,252,.043) 1px, transparent 1px);
+      background-size:46px 46px;
+      mask-image:radial-gradient(circle at center, black 0%, black 50%, transparent 88%);
+    }
+
+    #particle-canvas {
+      position:absolute;
+      inset:0;
+      z-index:2;
+      width:100vw;
+      height:100vh;
+    }
+
+    #webcam {
+      position:absolute;
+      right:22px;
+      bottom:22px;
+      width:220px;
+      height:165px;
+      object-fit:cover;
+      transform:scaleX(-1);
+      border-radius:18px;
+      background:#000;
+      border:1px solid rgba(125,211,252,.62);
+      box-shadow:
+        0 0 0 1px rgba(56,189,248,.16),
+        0 22px 70px rgba(0,0,0,.58),
+        0 0 42px rgba(56,189,248,.20);
+      z-index:20;
+    }
+
+    .hud {
+      position:absolute;
+      top:22px;
+      left:22px;
+      z-index:20;
+      width:min(430px, calc(100vw - 44px));
+      padding:18px 18px 16px;
+      border-radius:22px;
+      background:var(--panel);
+      border:1px solid var(--line);
+      backdrop-filter:blur(18px);
+      box-shadow:
+        0 22px 80px rgba(0,0,0,.48),
+        inset 0 1px 0 rgba(255,255,255,.05);
+    }
+
+    .kicker {
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      margin-bottom:8px;
+      color:var(--cyan2);
+      font-weight:800;
+      font-size:12px;
+      letter-spacing:.13em;
+      text-transform:uppercase;
+    }
+
+    .dot {
+      width:9px;
+      height:9px;
+      border-radius:50%;
+      background:var(--warn);
+      box-shadow:0 0 18px var(--warn);
+    }
+
+    .dot.active {
+      background:var(--good);
+      box-shadow:0 0 21px var(--good);
+    }
+
+    h1 {
+      margin:0;
+      font-size:23px;
+      line-height:1.13;
+      font-weight:800;
+      letter-spacing:-.03em;
+    }
+
+    .subtitle {
+      margin:10px 0 0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.55;
+    }
+
+    .status-grid {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      margin-top:16px;
+    }
+
+    .card {
+      min-height:72px;
+      border-radius:17px;
+      padding:12px;
+      background:rgba(8,28,62,.58);
+      border:1px solid rgba(125,211,252,.13);
+    }
+
+    .label {
+      color:#8fb9d9;
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:.10em;
+    }
+
+    .value {
+      margin-top:7px;
+      font-size:17px;
+      font-weight:780;
+      color:#f8fdff;
+    }
+
+    .value.small {
+      font-size:13px;
+      font-weight:640;
+      line-height:1.35;
+      color:#c7e9ff;
+    }
+
+    .actions {
+      position:absolute;
+      top:22px;
+      right:22px;
+      z-index:20;
+      display:flex;
+      gap:10px;
+    }
+
+    button {
+      border:1px solid rgba(125,211,252,.24);
+      background:rgba(3,14,33,.72);
+      color:#e1f7ff;
+      padding:10px 14px;
+      border-radius:14px;
+      font-size:13px;
+      font-weight:700;
+      cursor:pointer;
+      backdrop-filter:blur(14px);
+      box-shadow:0 12px 34px rgba(0,0,0,.28);
+    }
+
+    button:hover {
+      border-color:rgba(56,189,248,.78);
+      box-shadow:0 0 26px rgba(56,189,248,.14);
+    }
+
+    #loading {
+      position:absolute;
+      top:50%;
+      left:50%;
+      z-index:100;
+      transform:translate(-50%,-50%);
+      padding:16px 26px;
+      border-radius:999px;
+      color:#e0f7ff;
+      background:rgba(2,8,23,.92);
+      border:1px solid rgba(56,189,248,.42);
+      box-shadow:0 0 60px rgba(56,189,248,.16);
+      font-size:15px;
+      transition:opacity .35s ease;
+      text-align:center;
+    }
+
+    .scanline {
+      position:absolute;
+      inset:0;
+      z-index:3;
+      pointer-events:none;
+      height:190px;
+      opacity:.24;
+      background:linear-gradient(to bottom, transparent, rgba(56,189,248,.050), transparent);
+      animation:scan 4.7s linear infinite;
+    }
+
+    @keyframes scan {
+      0% { transform:translateY(-230px); }
+      100% { transform:translateY(calc(100vh + 230px)); }
+    }
+
+
+    .record-panel {
+      position:absolute;
+      left:22px;
+      bottom:22px;
+      z-index:20;
+      width:min(430px, calc(100vw - 270px));
+      padding:16px;
+      border-radius:20px;
+      background:rgba(2,12,31,.76);
+      border:1px solid rgba(125,211,252,.23);
+      backdrop-filter:blur(18px);
+      box-shadow:0 22px 80px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.05);
+    }
+
+    .record-title {
+      color:#67e8f9;
+      font-weight:800;
+      font-size:12px;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      margin-bottom:10px;
+    }
+
+    .record-buttons {
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-bottom:10px;
+    }
+
+    .record-buttons button {
+      padding:8px 10px;
+      font-size:12px;
+      border-radius:12px;
+    }
+
+    .record-buttons button.active-label {
+      background:rgba(34,211,238,.22);
+      border-color:rgba(34,211,238,.85);
+      box-shadow:0 0 20px rgba(34,211,238,.18);
+    }
+
+    .record-info {
+      color:#c7e9ff;
+      font-size:12px;
+      line-height:1.45;
+    }
+
+    .record-count {
+      margin-top:8px;
+      color:#eaf7ff;
+      font-size:12px;
+      white-space:pre-wrap;
+      line-height:1.45;
+    }
+
+    @media (max-width:720px) {
+      .record-panel {
+        left:14px;
+        bottom:150px;
+        width:calc(100vw - 28px);
+      }
+    }
+
+    @media (max-width:720px) {
+      .hud { top:14px; left:14px; padding:14px; }
+      h1 { font-size:19px; }
+      .actions { top:auto; bottom:204px; right:14px; }
+      #webcam { right:14px; bottom:14px; width:160px; height:120px; }
+      .status-grid { grid-template-columns:1fr; }
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+
+<body>
+  <div id="loading">Loading stable human hand particles...</div>
+
+  <canvas id="particle-canvas"></canvas>
+  <div class="scanline"></div>
+  <video id="webcam" autoplay playsinline muted></video>
+
+  <section class="hud">
+    <div class="kicker"><span id="status-dot" class="dot"></span> STM32L432KC VISUAL TWIN</div>
+    <h1>Stable Human Hand Particles</h1>
+    <p class="subtitle">Fixed particle mapping prevents the hand from collapsing. Each particle belongs to a palm, finger, fingertip, or outline region.</p>
+
+    <div class="status-grid">
+      <div class="card">
+        <div class="label">Tracking</div>
+        <div id="tracking-value" class="value">Waiting</div>
+      </div>
+      <div class="card">
+        <div class="label">Gesture</div>
+        <div id="gesture-value" class="value">No hand</div>
+      </div>
+      <div class="card">
+        <div class="label">Shape quality</div>
+        <div id="quality-value" class="value small">Place full hand in frame</div>
+      </div>
+      <div class="card">
+        <div class="label">Fix applied</div>
+        <div class="value small">No random re-sampling or particle collapse</div>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="record-panel">
+    <div class="record-title">Gesture Dataset Recorder</div>
+    <div class="record-buttons">
+      <button class="label-btn" data-label="OPEN">Record OPEN</button>
+      <button class="label-btn" data-label="FIST">Record FIST</button>
+      <button class="label-btn" data-label="PINCH">Record PINCH</button>
+      <button class="label-btn" data-label="POINT">Record POINT</button>
+      <button class="label-btn" data-label="VICTORY">Record VICTORY</button>
+      <button id="btn-stop-record">Stop</button>
+      <button id="btn-download-csv">Download CSV</button>
+      <button id="btn-clear-data">Clear</button>
+    </div>
+    <div id="record-info" class="record-info">
+      Choose a gesture button, hold that gesture steady, and collect around 300 samples per gesture.
+    </div>
+    <div id="record-count" class="record-count">Samples: 0</div>
+  </section>
+
+  <div class="actions">
+    <button id="btn-fullscreen">Fullscreen</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("particle-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const videoElement = document.getElementById("webcam");
+    const loading = document.getElementById("loading");
+
+    const trackingValue = document.getElementById("tracking-value");
+    const gestureValue = document.getElementById("gesture-value");
+    const qualityValue = document.getElementById("quality-value");
+    const statusDot = document.getElementById("status-dot");
+
+    const recordInfo = document.getElementById("record-info");
+    const recordCount = document.getElementById("record-count");
+
+    let activeRecordLabel = null;
+    let datasetRows = [];
+    let lastRecordedAt = 0;
+    const RECORD_INTERVAL_MS = 80;
+
+
+    const videoCanvas = document.createElement("canvas");
+    const videoCtx = videoCanvas.getContext("2d", { willReadFrequently: true });
+
+    const PARTICLE_COUNT = 30000;
+    const particles = [];
+    const particleMap = [];
+
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    let smoothedLandmarks = null;
+    let handVisible = false;
+    let latestVideoData = null;
+    let latestTransform = null;
+    let lastColorSample = 0;
+
+    const FINGER_CHAINS = [
+      { name:"thumb",  points:[1,2,3,4],     widths:[18,15,12,9] },
+      { name:"index",  points:[5,6,7,8],     widths:[15,12,9,6.8] },
+      { name:"middle", points:[9,10,11,12],  widths:[16,13,10,7.2] },
+      { name:"ring",   points:[13,14,15,16], widths:[15,12,9,6.8] },
+      { name:"pinky",  points:[17,18,19,20], widths:[12,9.5,7.2,5.8] }
+    ];
+
+    const PALM_TRIANGLES = [
+      [0,1,5],
+      [0,5,9],
+      [0,9,13],
+      [0,13,17],
+      [5,9,13],
+      [9,13,17]
+    ];
+
+    const PALM_EDGES = [
+      [0,1],[1,5],[5,9],[9,13],[13,17],[17,0]
+    ];
+
+    function rand(min, max) { return min + Math.random() * (max - min); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + "px";
+      canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function buildParticleMaps() {
+      particleMap.length = 0;
+      particles.length = 0;
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const r = Math.random();
+
+        if (r < 0.52) {
+          const finger = Math.floor(Math.random() * FINGER_CHAINS.length);
+          const segment = Math.floor(Math.random() * 3);
+          const angle = Math.random() * Math.PI * 2;
+          particleMap.push({
+            type:"finger",
+            finger,
+            segment,
+            t:Math.random(),
+            radial:Math.sqrt(Math.random()),
+            angle,
+            lengthNoise:rand(-0.35,0.35)
+          });
+        } else if (r < 0.76) {
+          const triangle = Math.floor(Math.random() * PALM_TRIANGLES.length);
+          let u = Math.random();
+          let v = Math.random();
+          if (u + v > 1) { u = 1 - u; v = 1 - v; }
+          particleMap.push({ type:"palm", triangle, u, v, soften:Math.random() });
+        } else if (r < 0.88) {
+          const finger = Math.floor(Math.random() * FINGER_CHAINS.length);
+          particleMap.push({
+            type:"tip",
+            finger,
+            angle:Math.random() * Math.PI * 2,
+            radial:Math.sqrt(Math.random())
+          });
+        } else if (r < 0.96) {
+          const edge = Math.floor(Math.random() * PALM_EDGES.length);
+          particleMap.push({
+            type:"outline",
+            edge,
+            t:Math.random(),
+            offset:rand(-1,1),
+            radial:Math.random()
+          });
+        } else {
+          particleMap.push({
+            type:"glow",
+            point:Math.floor(Math.random() * 21),
+            angle:Math.random() * Math.PI * 2,
+            radius:rand(3,13)
+          });
+        }
+
+        particles.push({
+          x: rand(0, W || window.innerWidth),
+          y: rand(0, H || window.innerHeight),
+          tx: W * 0.5,
+          ty: H * 0.5,
+          vx: 0,
+          vy: 0,
+          size: rand(0.78, 1.85),
+          alpha: rand(0.46, 0.95),
+          r: rand(70, 120),
+          g: rand(180, 230),
+          b: rand(235, 255)
+        });
+      }
+    }
+
+    function defaultLandmarks() {
+      return [
+        {x:.50,y:.74,z:0}, {x:.42,y:.62,z:0}, {x:.34,y:.52,z:0}, {x:.28,y:.41,z:0}, {x:.22,y:.31,z:0},
+        {x:.40,y:.55,z:0}, {x:.39,y:.42,z:0}, {x:.38,y:.30,z:0}, {x:.37,y:.18,z:0},
+        {x:.50,y:.53,z:0}, {x:.50,y:.39,z:0}, {x:.50,y:.25,z:0}, {x:.50,y:.11,z:0},
+        {x:.60,y:.55,z:0}, {x:.62,y:.43,z:0}, {x:.63,y:.31,z:0}, {x:.64,y:.20,z:0},
+        {x:.70,y:.60,z:0}, {x:.73,y:.50,z:0}, {x:.75,y:.40,z:0}, {x:.77,y:.30,z:0}
+      ];
+    }
+
+    function smoothLandmarks(incoming) {
+      if (!smoothedLandmarks) {
+        smoothedLandmarks = incoming.map(p => ({ x:p.x, y:p.y, z:p.z || 0 }));
+        return smoothedLandmarks;
+      }
+
+      const a = 0.30;
+      for (let i = 0; i < 21; i++) {
+        smoothedLandmarks[i].x += (incoming[i].x - smoothedLandmarks[i].x) * a;
+        smoothedLandmarks[i].y += (incoming[i].y - smoothedLandmarks[i].y) * a;
+        smoothedLandmarks[i].z += ((incoming[i].z || 0) - smoothedLandmarks[i].z) * a;
+      }
+      return smoothedLandmarks;
+    }
+
+    function computeTransform(landmarks) {
+      const mirrored = landmarks.map(p => ({ x:1 - p.x, y:p.y, z:p.z || 0 }));
+      const centerIds = [0,5,9,13,17];
+      let cx = 0, cy = 0;
+      centerIds.forEach(id => { cx += mirrored[id].x; cy += mirrored[id].y; });
+      cx /= centerIds.length;
+      cy /= centerIds.length;
+
+      const pSize = dist(mirrored[0], mirrored[9]) || 0.11;
+
+      // Stable display size. This prevents particles from collapsing when the hand comes close.
+      const desiredPalmPx = Math.min(W, H) * 0.25;
+      const scale = clamp(desiredPalmPx / pSize, 330, 720);
+
+      return { cx, cy, scale };
+    }
+
+    function normalizedToScreen(landmarks, transform) {
+      const mirrored = landmarks.map(p => ({ x:1 - p.x, y:p.y, z:p.z || 0 }));
+      return mirrored.map(p => ({
+        x:(p.x - transform.cx) * transform.scale + W * 0.52,
+        y:(p.y - transform.cy) * transform.scale + H * 0.52
+      }));
+    }
+
+    function screenToVideoPixel(x, y, transform) {
+      if (!transform || !videoElement.videoWidth || !videoElement.videoHeight) return null;
+
+      const mirroredX = (x - W * 0.52) / transform.scale + transform.cx;
+      const normY = (y - H * 0.52) / transform.scale + transform.cy;
+      const originalNormX = 1 - mirroredX;
+
+      const vx = Math.floor(clamp(originalNormX, 0, 1) * (videoElement.videoWidth - 1));
+      const vy = Math.floor(clamp(normY, 0, 1) * (videoElement.videoHeight - 1));
+      return { vx, vy };
+    }
+
+    function updateVideoData() {
+      if (!videoElement.videoWidth || !videoElement.videoHeight) return;
+
+      if (videoCanvas.width !== videoElement.videoWidth || videoCanvas.height !== videoElement.videoHeight) {
+        videoCanvas.width = videoElement.videoWidth;
+        videoCanvas.height = videoElement.videoHeight;
+      }
+
+      videoCtx.drawImage(videoElement, 0, 0, videoCanvas.width, videoCanvas.height);
+      latestVideoData = videoCtx.getImageData(0, 0, videoCanvas.width, videoCanvas.height);
+    }
+
+    function sampleColor(x, y, transform) {
+      if (!latestVideoData || !transform) return { r:75, g:205, b:255 };
+
+      const px = screenToVideoPixel(x, y, transform);
+      if (!px) return { r:75, g:205, b:255 };
+
+      const idx = (px.vy * latestVideoData.width + px.vx) * 4;
+      let r = latestVideoData.data[idx];
+      let g = latestVideoData.data[idx + 1];
+      let b = latestVideoData.data[idx + 2];
+
+      const brightness = (r + g + b) / 3;
+      if (brightness < 35) {
+        return { r:80, g:200, b:255 };
+      }
+
+      // Keep real webcam color but mix slight blue glow for presentation.
+      r = clamp(r * 1.05 + 8, 0, 255);
+      g = clamp(g * 1.04 + 8, 0, 255);
+      b = clamp(b * 1.04 + 16, 0, 255);
+
+      return { r, g, b };
+    }
+
+    function unitDir(a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      return { x:dx / len, y:dy / len };
+    }
+
+    function unitPerp(a, b) {
+      const d = unitDir(a, b);
+      return { x:-d.y, y:d.x };
+    }
+
+    function average(pts, ids) {
+      let x = 0, y = 0;
+      ids.forEach(id => { x += pts[id].x; y += pts[id].y; });
+      return { x:x / ids.length, y:y / ids.length };
+    }
+
+    function pointInTriangle(a, b, c, u, v) {
+      return {
+        x:a.x + u * (b.x - a.x) + v * (c.x - a.x),
+        y:a.y + u * (b.y - a.y) + v * (c.y - a.y)
+      };
+    }
+
+    function targetForParticle(m, pts, widthScale) {
+      let target;
+
+      if (m.type === "finger") {
+        const chain = FINGER_CHAINS[m.finger];
+        const a = pts[chain.points[m.segment]];
+        const b = pts[chain.points[m.segment + 1]];
+        const per = unitPerp(a, b);
+        const dir = unitDir(a, b);
+        const widthA = chain.widths[m.segment] * widthScale;
+        const widthB = chain.widths[m.segment + 1] * widthScale;
+        const width = lerp(widthA, widthB, m.t) * m.radial;
+
+        const bx = lerp(a.x, b.x, m.t);
+        const by = lerp(a.y, b.y, m.t);
+        const lateral = Math.cos(m.angle) * width;
+        const lengthJitter = Math.sin(m.t * Math.PI) * m.lengthNoise * 3.2;
+
+        target = {
+          x: bx + per.x * lateral + dir.x * lengthJitter,
+          y: by + per.y * lateral + dir.y * lengthJitter
+        };
+      }
+
+      else if (m.type === "palm") {
+        const tri = PALM_TRIANGLES[m.triangle];
+        const raw = pointInTriangle(pts[tri[0]], pts[tri[1]], pts[tri[2]], m.u, m.v);
+        const palmCenter = average(pts, [0,5,9,13,17]);
+
+        target = {
+          x: lerp(raw.x, palmCenter.x, 0.05 + m.soften * 0.16),
+          y: lerp(raw.y, palmCenter.y, 0.05 + m.soften * 0.16)
+        };
+      }
+
+      else if (m.type === "tip") {
+        const chain = FINGER_CHAINS[m.finger];
+        const tip = pts[chain.points[3]];
+        const prev = pts[chain.points[2]];
+        const per = unitPerp(prev, tip);
+        const dir = unitDir(prev, tip);
+        const cap = chain.widths[3] * widthScale * 1.20 * m.radial;
+
+        target = {
+          x: tip.x + per.x * Math.cos(m.angle) * cap + dir.x * Math.sin(m.angle) * cap * 0.75,
+          y: tip.y + per.y * Math.cos(m.angle) * cap + dir.y * Math.sin(m.angle) * cap * 0.75
+        };
+      }
+
+      else if (m.type === "outline") {
+        const edge = PALM_EDGES[m.edge];
+        const a = pts[edge[0]];
+        const b = pts[edge[1]];
+        const per = unitPerp(a, b);
+
+        target = {
+          x: lerp(a.x, b.x, m.t) + per.x * m.offset * m.radial * 4.8 * widthScale,
+          y: lerp(a.y, b.y, m.t) + per.y * m.offset * m.radial * 4.8 * widthScale
+        };
+      }
+
+      else {
+        const p = pts[m.point];
+        target = {
+          x:p.x + Math.cos(m.angle) * m.radius * widthScale,
+          y:p.y + Math.sin(m.angle) * m.radius * widthScale
+        };
+      }
+
+      return target;
+    }
+
+    function updateTargets(landmarks, useColor = true) {
+      latestTransform = computeTransform(landmarks);
+      const pts = normalizedToScreen(landmarks, latestTransform);
+      const palmPx = dist(pts[0], pts[9]) || 135;
+      const widthScale = clamp(palmPx / 135, 0.95, 1.65);
+
+      const now = performance.now();
+      const shouldSampleColor = useColor && handVisible && (now - lastColorSample > 110);
+      if (shouldSampleColor) {
+        updateVideoData();
+        lastColorSample = now;
+      }
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const target = targetForParticle(particleMap[i], pts, widthScale);
+        const p = particles[i];
+
+        // Stable target: no random hand-mask re-sampling.
+        p.tx = target.x;
+        p.ty = target.y;
+
+        if (shouldSampleColor && i % 2 === 0) {
+          const col = sampleColor(target.x, target.y, latestTransform);
+          p.r += (col.r - p.r) * 0.30;
+          p.g += (col.g - p.g) * 0.30;
+          p.b += (col.b - p.b) * 0.30;
+        }
+      }
+    }
+
+
+    function angleBetween(a, b) {
+      return Math.atan2(b.y - a.y, b.x - a.x);
+    }
+
+    function normalizeFeature(v, min, max) {
+      return clamp((v - min) / (max - min), 0, 1);
+    }
+
+    function fingerCurlFeature(landmarks, tip, pip, mcp, wrist) {
+      const palm = palmSize(landmarks);
+      const tipDist = dist(landmarks[tip], wrist) / palm;
+      const pipDist = dist(landmarks[pip], wrist) / palm;
+      const mcpDist = dist(landmarks[mcp], wrist) / palm;
+
+      // Open finger: tip far from wrist. Curled finger: tip closer to wrist.
+      const curl1 = clamp(1.25 - tipDist / Math.max(pipDist, 0.001), 0, 1);
+      const curl2 = clamp(1.10 - tipDist / Math.max(mcpDist, 0.001), 0, 1);
+      return clamp((curl1 * 0.65 + curl2 * 0.35), 0, 1);
+    }
+
+    function extractFeatures(landmarks) {
+      const wrist = landmarks[0];
+      const pSize = palmSize(landmarks);
+
+      const thumbIndex = dist(landmarks[4], landmarks[8]) / pSize;
+      const thumbMiddle = dist(landmarks[4], landmarks[12]) / pSize;
+      const indexMiddle = dist(landmarks[8], landmarks[12]) / pSize;
+
+      const indexCurl = fingerCurlFeature(landmarks, 8, 6, 5, wrist);
+      const middleCurl = fingerCurlFeature(landmarks, 12, 10, 9, wrist);
+      const ringCurl = fingerCurlFeature(landmarks, 16, 14, 13, wrist);
+      const pinkyCurl = fingerCurlFeature(landmarks, 20, 18, 17, wrist);
+
+      // Thumb is different from fingers, so use thumb distance to index/wrist.
+      const thumbToWrist = dist(landmarks[4], wrist) / pSize;
+      const thumbCurl = normalizeFeature(1.55 - thumbToWrist, 0.0, 1.1);
+
+      const handWidth = dist(landmarks[5], landmarks[17]) / pSize;
+      const palmAngle = angleBetween(landmarks[0], landmarks[9]) / Math.PI;
+
+      return [
+        thumbCurl,
+        indexCurl,
+        middleCurl,
+        ringCurl,
+        pinkyCurl,
+        thumbIndex,
+        thumbMiddle,
+        indexMiddle,
+        handWidth,
+        pSize,
+        palmAngle
+      ];
+    }
+
+    function recordSampleIfNeeded(landmarks) {
+      if (!activeRecordLabel || !handVisible || !landmarks) return;
+
+      const now = performance.now();
+      if (now - lastRecordedAt < RECORD_INTERVAL_MS) return;
+      lastRecordedAt = now;
+
+      const features = extractFeatures(landmarks).map(v => Number(v.toFixed(5)));
+      datasetRows.push([...features, activeRecordLabel]);
+      updateRecordCount();
+    }
+
+    function updateRecordCount() {
+      const counts = {};
+      datasetRows.forEach(row => {
+        const label = row[row.length - 1];
+        counts[label] = (counts[label] || 0) + 1;
+      });
+
+      const lines = ["Samples: " + datasetRows.length];
+      ["OPEN", "FIST", "PINCH", "POINT", "VICTORY"].forEach(label => {
+        lines.push(label + ": " + (counts[label] || 0));
+      });
+
+      recordCount.textContent = lines.join("\\n");
+    }
+
+    function setActiveRecordLabel(label) {
+      activeRecordLabel = label;
+
+      document.querySelectorAll(".label-btn").forEach(btn => {
+        btn.classList.toggle("active-label", btn.dataset.label === label);
+      });
+
+      if (label) {
+        recordInfo.textContent = "Recording " + label + ". Hold the gesture steady and keep your full hand inside the camera frame.";
+      } else {
+        recordInfo.textContent = "Recording stopped. Choose another gesture or download CSV.";
+      }
+    }
+
+    function downloadDatasetCSV() {
+      if (datasetRows.length === 0) {
+        recordInfo.textContent = "No samples yet. Choose a gesture and record first.";
+        return;
+      }
+
+      const header = [
+        "thumb_curl",
+        "index_curl",
+        "middle_curl",
+        "ring_curl",
+        "pinky_curl",
+        "thumb_index_dist",
+        "thumb_middle_dist",
+        "index_middle_dist",
+        "hand_width",
+        "palm_size",
+        "palm_angle",
+        "label"
+      ];
+
+      let csv = header.join(",") + "\\n";
+      datasetRows.forEach(row => {
+        csv += row.join(",") + "\\n";
+      });
+
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "stm32_gesture_dataset.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+
+      recordInfo.textContent = "CSV downloaded: stm32_gesture_dataset.csv";
+    }
+
+    function palmSize(landmarks) {
+      return dist(landmarks[0], landmarks[9]) || 0.08;
+    }
+
+    function fingerExtended(landmarks, tip, pip, wrist) {
+      return dist(landmarks[tip], wrist) > dist(landmarks[pip], wrist) * 1.12;
+    }
+
+    function detectGesture(landmarks) {
+      const wrist = landmarks[0];
+      const pSize = palmSize(landmarks);
+      const ext = [
+        fingerExtended(landmarks, 8, 6, wrist),
+        fingerExtended(landmarks, 12, 10, wrist),
+        fingerExtended(landmarks, 16, 14, wrist),
+        fingerExtended(landmarks, 20, 18, wrist)
+      ];
+
+      const count = ext.filter(Boolean).length;
+      const pinch = dist(landmarks[4], landmarks[8]) < pSize * 0.48;
+      const thumbUp = landmarks[4].y < landmarks[3].y && count <= 1;
+
+      if (pinch) return "PINCH";
+      if (thumbUp) return "THUMB UP";
+      if (ext[0] && ext[1] && !ext[2] && !ext[3]) return "VICTORY";
+      if (ext[0] && !ext[1] && !ext[2] && !ext[3]) return "POINT";
+      if (count >= 4) return "OPEN PALM";
+      if (count === 0) return "FIST";
+      return `${count} FINGERS`;
+    }
+
+    function handQualityText(landmarks) {
+      const xs = landmarks.map(p => p.x);
+      const ys = landmarks.map(p => p.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const marginOk = minX > 0.025 && maxX < 0.975 && minY > 0.025 && maxY < 0.975;
+      const size = palmSize(landmarks);
+
+      if (!marginOk) return "Move full hand inside frame";
+      if (size < 0.075) return "Move hand closer";
+      if (size > 0.30) return "Move hand slightly back";
+      return "Stable hand shape active";
+    }
+
+    function drawBackgroundGlow() {
+      const g = ctx.createRadialGradient(W * 0.52, H * 0.52, 0, W * 0.52, H * 0.52, Math.min(W, H) * 0.48);
+      g.addColorStop(0, "rgba(56,189,248,0.075)");
+      g.addColorStop(0.54, "rgba(29,78,216,0.035)");
+      g.addColorStop(1, "rgba(2,6,23,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, W, H);
+      drawBackgroundGlow();
+
+      const time = performance.now() * 0.001;
+      const stiffness = handVisible ? 0.060 : 0.046;
+      const damping = 0.82;
+
+      ctx.globalCompositeOperation = "lighter";
+
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const p = particles[i];
+
+        const dx = p.tx - p.x;
+        const dy = p.ty - p.y;
+
+        p.vx = (p.vx + dx * stiffness) * damping;
+        p.vy = (p.vy + dy * stiffness) * damping;
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        const sparkle = Math.sin(time * 2.1 + i * 0.011) * 0.12 + 0.88;
+        const alpha = p.alpha * sparkle;
+        const size = p.size * (handVisible ? 1.0 : 0.90);
+
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${p.r.toFixed(0)}, ${p.g.toFixed(0)}, ${p.b.toFixed(0)}, ${alpha.toFixed(3)})`;
+        ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      drawParticles();
+    }
+
+    function initHandTracking() {
+      if (!window.Hands || !window.Camera) {
+        loading.textContent = "MediaPipe did not load. Check internet connection and reload.";
+        trackingValue.textContent = "Library error";
+        gestureValue.textContent = "Unavailable";
+        qualityValue.textContent = "MediaPipe CDN failed";
+        return;
+      }
+
+      const hands = new Hands({
+        locateFile: file => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+      });
+
+      hands.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.62,
+        minTrackingConfidence: 0.62
+      });
+
+      hands.onResults(results => {
+        if (loading && document.body.contains(loading)) {
+          loading.style.opacity = "0";
+          setTimeout(() => loading.remove(), 430);
+        }
+
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+          handVisible = true;
+          const smooth = smoothLandmarks(results.multiHandLandmarks[0]);
+          updateTargets(smooth, true);
+          recordSampleIfNeeded(smooth);
+
+          trackingValue.textContent = "Active";
+          gestureValue.textContent = detectGesture(smooth);
+          qualityValue.textContent = handQualityText(smooth);
+          statusDot.classList.add("active");
+        } else {
+          handVisible = false;
+          updateTargets(smoothedLandmarks || defaultLandmarks(), false);
+
+          trackingValue.textContent = "Searching";
+          gestureValue.textContent = "No hand";
+          qualityValue.textContent = "Show full hand to camera";
+          statusDot.classList.remove("active");
+        }
+      });
+
+      const cameraUtils = new Camera(videoElement, {
+        onFrame: async () => { await hands.send({ image: videoElement }); },
+        width: 640,
+        height: 480
+      });
+
+      cameraUtils.start().catch(err => {
+        console.error(err);
+        loading.textContent = "Camera failed. Run with localhost and allow webcam permission.";
+        trackingValue.textContent = "Camera error";
+        gestureValue.textContent = "No camera";
+        qualityValue.textContent = "Use Chrome/Edge and allow camera";
+      });
+    }
+
+    function setupUI() {
+      document.getElementById("btn-fullscreen").addEventListener("click", () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      });
+
+      document.querySelectorAll(".label-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          setActiveRecordLabel(btn.dataset.label);
+        });
+      });
+
+      document.getElementById("btn-stop-record").addEventListener("click", () => {
+        setActiveRecordLabel(null);
+      });
+
+      document.getElementById("btn-download-csv").addEventListener("click", () => {
+        downloadDatasetCSV();
+      });
+
+      document.getElementById("btn-clear-data").addEventListener("click", () => {
+        datasetRows = [];
+        setActiveRecordLabel(null);
+        updateRecordCount();
+        recordInfo.textContent = "Dataset cleared. Start recording again.";
+      });
+
+      updateRecordCount();
+    }
+
+    window.addEventListener("resize", () => {
+      resize();
+      buildParticleMaps();
+      updateTargets(smoothedLandmarks || defaultLandmarks(), false);
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      resize();
+      buildParticleMaps();
+      setupUI();
+      updateTargets(defaultLandmarks(), false);
+      animate();
+      initHandTracking();
+    });
+  </script>
+<a href="../index.html#projects" style="position:fixed;left:14px;bottom:14px;z-index:99999;background:#4DA3FF;color:#050C18;font:600 15px/1 system-ui,sans-serif;padding:13px 18px;border-radius:10px;text-decoration:none">← Portfolio</a></body>
+</html>
