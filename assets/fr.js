@@ -557,7 +557,7 @@ Object.assign(FR, {
 "Play the presentation": "Lancer la présentation",
 "Results": "Résultats",
 "Confidential work:": "Travail confidentiel :",
-"this is a short public version. I did more than it shows, and the exact values stay private.": "ceci est une courte version publique. J’ai fait plus que ce qu’elle montre, et les valeurs exactes restent privées.",
+"this is a short public version.": "ceci est une courte version publique.",
 "Show the results here as simplified charts, because the exact values and process data are confidential. The full work goes further.": "Résultats présentés ici sous forme de graphiques simplifiés, car les valeurs exactes et les données du procédé sont confidentielles. Le travail complet va plus loin.",
 "Solar power": "Énergie solaire",
 "Thermal control": "Contrôle thermique",
