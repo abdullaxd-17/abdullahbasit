@@ -5,7 +5,7 @@
   /* nearest projects: shared tools first, then the same field */
   const related = p => PROJECTS.filter(q => q !== p && !(q.id === 'vco80' && RFR[p.id])).map(q => [q, q.tools.filter(t => p.tools.includes(t)).length * 2 + (q.cat === p.cat ? 3 : 0) + (q.freq && q.freq === p.freq ? 2 : 0)]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
   const cat = Object.fromEntries(CATEGORIES.map(c => [c.id, c.label])), pdf = h => h.includes('.pdf'), here = h => !h.startsWith('http') || h.includes('github.io');
-  const shotName = { wilkinson: 'The fabricated board', mim: 'Probing the wafer', thc: 'The board stack', inverter: 'The Cadence layout', lna: 'Simulated S-parameters and noise', mixer: 'Simulated waveforms', wireless: 'Simulated 256-QAM constellation' };
+  const shotName = { wilkinson: 'The fabricated board', mim: 'Probing the wafer', diplexer: 'The fabricated DBR filter', thc: 'The board stack', inverter: 'The Cadence layout', lna: 'Simulated S-parameters and noise', mixer: 'Simulated waveforms', wireless: 'Simulated 256-QAM constellation' };
   function build() {
     let i = PROJECTS.findIndex(p => p.id === location.hash.slice(1)); if (i < 0) i = 0; const p = PROJECTS[i], prev = PROJECTS[(i + PROJECTS.length - 1) % PROJECTS.length], next = PROJECTS[(i + 1) % PROJECTS.length], links = projLinks(p), wide = innerWidth > 760;
     const docs = links.filter(l => here(l[0])), main = links[0], cover = p.pdfs && p.pdfs[0].cover; document.title = p.title + ' | Abdullah Basit';

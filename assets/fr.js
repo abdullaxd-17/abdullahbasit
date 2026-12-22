@@ -490,7 +490,10 @@ Object.assign(FR, {
 "Catches the wanted signal, along with a stronger radio nearby and some noise.": "Capte le signal utile, mais aussi une radio voisine plus forte et du bruit.",
 "I tuned the patch shape and feed line in Keysight ADS. The simulated match went from −6.37 to −36.50 dB.": "J’ai réglé la forme du patch et sa ligne d’alimentation dans Keysight ADS. L’adaptation simulée est passée de −6,37 à −36,50 dB.",
 "Blocks the stronger radio, so only the wanted signal is left.": "Bloque la radio plus forte : il ne reste que le signal utile.",
-"I designed two filters in ADS, one for each band, and compared the simulation with measurements.": "J’ai conçu deux filtres dans ADS, un par bande, et comparé la simulation aux mesures.",
+"We designed two filters in ADS, one for each band, then built and measured the first one.": "Nous avons conçu deux filtres dans ADS, un par bande, puis fabriqué et mesuré le premier.",
+"The fabricated DBR filter": "Le filtre DBR fabriqué",
+"RX filter": "Filtre RX",
+"TX filter": "Filtre TX",
 "Lets nearly all of the signal into the amplifier. Without it, much of the signal bounces back.": "Laisse entrer presque tout le signal dans l’amplificateur. Sans elle, une grande partie est réfléchie.",
 "We designed a coil and capacitor network that brings the load to about 50 Ω at 1 GHz in simulation.": "Nous avons conçu un réseau bobine-condensateur qui ramène la charge à environ 50 Ω à 1 GHz en simulation.",
 "Makes the wave almost 9 times taller and adds very little noise.": "Rend l’onde presque 9 fois plus haute en ajoutant très peu de bruit.",
@@ -948,8 +951,8 @@ const PROJECTS_FR = {
 ],
 "diplexer": [
 "Diplexeur RF à filtres DBR et à lignes couplées",
-"Simulé et mesuré",
-"Conception d’un diplexeur microruban sous Keysight ADS avec un résonateur à double comportement et un filtre à lignes couplées. Comparaison des simulations électromagnétiques aux mesures à l’analyseur de réseau pour les deux voies."
+"Simulé, un filtre mesuré",
+"Nous avons conçu deux filtres microruban sous Keysight ADS, un filtre DBR d’ordre 2 à 2,8 GHz et un filtre à lignes couplées d’ordre 5 à 3,4 GHz, puis nous les avons réunis en un diplexeur. En simulation, la réflexion au port commun reste sous −20 dB dans les deux bandes. Nous avons ensuite mesuré notre filtre DBR fabriqué avec un analyseur de réseau calibré. Il perd environ 6,4 dB, contre 1,6 dB en simulation, ce qui montre pourquoi le layout demande une simulation électromagnétique avant la fabrication."
 ],
 "csamp": [
 "Analyse d’un amplificateur CMOS source commune",
