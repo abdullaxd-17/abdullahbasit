@@ -1,4 +1,4 @@
-/* Builds one project page from data.js. The address names the project: project.html#wilkinson */
+/* Builds one project page from data.js. The address names the project: project.html#wilkinson, or p/wilkinson/ for a link that sites like LinkedIn keep whole */
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const RFR = { vco24: 1, lna: 1, mixer: 1, match: 1, gmid: 1, acm2: 1, csamp: 1, mim: 1, patch: 1, inverter: 1, diplexer: 1 }, CH = [[2, 'The plan'], [3, 'One month of work'], [5, 'Resonator'], [6, 'Oscillator core'], [7, 'Negative conductance'], [9, 'Reading the plots'], [10, 'Three simulations'], [12, 'Results'], [14, 'Beating'], [15, 'Where it stands']];
@@ -7,7 +7,7 @@
   const cat = Object.fromEntries(CATEGORIES.map(c => [c.id, c.label])), pdf = h => h.includes('.pdf'), here = h => !h.startsWith('http') || h.includes('github.io');
   const shotName = { wilkinson: 'The fabricated board', mim: 'Probing the wafer', diplexer: 'The fabricated DBR filter', thc: 'The board stack', inverter: 'The Cadence layout', lna: 'Simulated S-parameters and noise', mixer: 'Simulated waveforms', wireless: 'Simulated 256-QAM constellation' };
   function build() {
-    let i = PROJECTS.findIndex(p => p.id === location.hash.slice(1)); if (i < 0) i = 0; const p = PROJECTS[i], prev = PROJECTS[(i + PROJECTS.length - 1) % PROJECTS.length], next = PROJECTS[(i + 1) % PROJECTS.length], links = projLinks(p), wide = innerWidth > 760;
+    let i = PROJECTS.findIndex(p => p.id === (location.hash.slice(1) || document.documentElement.dataset.project)); if (i < 0) i = 0; const p = PROJECTS[i], prev = PROJECTS[(i + PROJECTS.length - 1) % PROJECTS.length], next = PROJECTS[(i + 1) % PROJECTS.length], links = projLinks(p), wide = innerWidth > 760;
     const docs = links.filter(l => here(l[0])), main = links[0], cover = p.pdfs && p.pdfs[0].cover; document.title = p.title + ' | Abdullah Basit';
     $('#p').innerHTML = `
 <header class="ph">

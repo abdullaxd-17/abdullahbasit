@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" class="js" data-project="vco80">
+<head>
+<meta charset="utf-8">
+<base href="../../project.html">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A1426">
+<title>80 GHz gm-boosted LC voltage-controlled oscillator | Abdullah Basit</title>
+<meta name="description" content="I study startup and frequency tuning in a millimeter-wave LC oscillator. I compare small-signal, harmonic-balance and transient simulations to investigate beating and gaps in the tuning sweep.">
+<link rel="canonical" href="https://abdullaxd-17.github.io/abdullahbasit/p/vco80/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='12' y='12' width='40' height='40' rx='6' fill='%230A1426' stroke='%234DA3FF' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%239AD1FF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/extras.css">
+<link rel="stylesheet" href="assets/project.css">
+<script src="assets/lang.js"></script>
+<meta property="og:type" content="article"><meta property="og:title" content="80 GHz gm-boosted LC voltage-controlled oscillator"><meta property="og:description" content="I study startup and frequency tuning in a millimeter-wave LC oscillator. I compare small-signal, harmonic-balance and transient simulations to investigate beating and gaps in the tuning sweep."><meta property="og:url" content="https://abdullaxd-17.github.io/abdullahbasit/p/vco80/">
+<meta property="og:image" content="https://abdullaxd-17.github.io/abdullahbasit/assets/img/p/vco80.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="627"><meta name="twitter:card" content="summary_large_image">
+</head>
+<body class="pp">
+<div id="bgfx" aria-hidden="true">
+<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+ <g class="far">
+  <g class="nets" fill="none" stroke="rgba(77,163,255,.09)" stroke-width="1.5">
+    <path d="M-60 120 H300 L380 200 H760 L820 260 H1660"/>
+    <path d="M-60 760 H240 L320 680 H900 L980 600 H1660"/>
+    <path d="M200 960 V700 L260 640 V380 L200 320 V-60"/>
+    <path d="M1380 -60 V240 L1320 300 V560 L1380 620 V960"/>
+    <path d="M-60 430 H520 L600 510 H1660"/>
+    <path d="M980 -60 V130 L1040 190 H1660"/>
+    <path d="M520 960 V820 L580 760 H1100 L1160 700 V-60"/>
+    <path d="M60 -60 V90 L120 150 H460"/>
+  </g>
+  <g fill="rgba(154,209,255,.14)">
+    <circle cx="300" cy="120" r="3"/><circle cx="380" cy="200" r="3"/><circle cx="820" cy="260" r="3"/>
+    <circle cx="240" cy="760" r="3"/><circle cx="980" cy="600" r="3"/><circle cx="260" cy="640" r="3"/>
+    <circle cx="1320" cy="300" r="3"/><circle cx="1380" cy="620" r="3"/><circle cx="600" cy="510" r="3"/>
+    <circle cx="1040" cy="190" r="3"/><circle cx="580" cy="760" r="3"/><circle cx="1160" cy="700" r="3"/>
+    <circle cx="120" cy="150" r="3"/><circle cx="460" cy="150" r="2.4"/>
+  </g>
+  <g class="rings" fill="none" stroke="rgba(154,209,255,.5)" stroke-width="1.4">
+    <circle class="rg" cx="380" cy="200" r="4" style="animation-delay:0s"/>
+    <circle class="rg" cx="980" cy="600" r="4" style="animation-delay:1.4s"/>
+    <circle class="rg" cx="1320" cy="300" r="4" style="animation-delay:2.8s"/>
+    <circle class="rg" cx="600" cy="510" r="4" style="animation-delay:4.2s"/>
+    <circle class="rg" cx="580" cy="760" r="4" style="animation-delay:5.6s"/>
+    <circle class="rg" cx="1040" cy="190" r="4" style="animation-delay:7s"/>
+  </g>
+  <g class="pp-g">
+    <circle class="pp" r="2.2"><animateMotion dur="20s" repeatCount="indefinite" begin="-3s" path="M-60 120 H300 L380 200 H760 L820 260 H1660"/></circle>
+    <circle class="pp2" r="1.4"><animateMotion dur="20s" repeatCount="indefinite" begin="-2.75s" path="M-60 120 H300 L380 200 H760 L820 260 H1660"/></circle>
+    <circle class="pp" r="2.2"><animateMotion dur="26s" repeatCount="indefinite" begin="-12s" path="M-60 760 H240 L320 680 H900 L980 600 H1660"/></circle>
+    <circle class="pp2" r="1.4"><animateMotion dur="26s" repeatCount="indefinite" begin="-11.7s" path="M-60 760 H240 L320 680 H900 L980 600 H1660"/></circle>
+    <circle class="pp" r="2.2"><animateMotion dur="24s" repeatCount="indefinite" begin="-7s" path="M200 960 V700 L260 640 V380 L200 320 V-60"/></circle>
+    <circle class="pp2" r="1.4"><animateMotion dur="24s" repeatCount="indefinite" begin="-6.72s" path="M200 960 V700 L260 640 V380 L200 320 V-60"/></circle>
+    <circle class="pp" r="2.2"><animateMotion dur="28s" repeatCount="indefinite" begin="-18s" path="M1380 -60 V240 L1320 300 V560 L1380 620 V960"/></circle>
+    <circle class="pp2" r="1.4"><animateMotion dur="28s" repeatCount="indefinite" begin="-17.68s" path="M1380 -60 V240 L1320 300 V560 L1380 620 V960"/></circle>
+    <circle class="pp" r="2.2"><animateMotion dur="22s" repeatCount="indefinite" begin="-9s" path="M980 -60 V130 L1040 190 H1660"/></circle>
+    <circle class="pp2" r="1.4"><animateMotion dur="22s" repeatCount="indefinite" begin="-8.74s" path="M980 -60 V130 L1040 190 H1660"/></circle>
+    <circle class="pp" r="2.2"><animateMotion dur="30s" repeatCount="indefinite" begin="-21s" path="M520 960 V820 L580 760 H1100 L1160 700 V-60"/></circle>
+    <circle class="pp2" r="1.4"><animateMotion dur="30s" repeatCount="indefinite" begin="-20.66s" path="M520 960 V820 L580 760 H1100 L1160 700 V-60"/></circle>
+  </g>
+ </g>
+</svg>
+</div>
+<div id="traceProgress" aria-hidden="true"><b></b></div>
+<nav aria-label="Main">
+  <a class="brand" href="index.html#top" aria-label="Abdullah Basit, home">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="12" width="40" height="40" rx="8" fill="none" stroke="var(--acc)" stroke-width="4"/><circle cx="32" cy="32" r="7" fill="var(--hi)"/><path d="M32 4v8M32 52v8M4 32h8M52 32h8M14 14l6 6M50 14l-6 6M14 50l6-6M50 50l-6-6" stroke="var(--acc)" stroke-width="3.5" stroke-linecap="round"/></svg>
+    <span style="display:block"><b>ABDULLAH BASIT</b><span>RF &amp; HARDWARE</span></span>
+  </a>
+  <div style="display:flex;align-items:center;gap:12px"><div class="lang" role="group" aria-label="Language / Langue"><button type="button" data-l="en" lang="en" aria-label="English">EN</button><button type="button" data-l="fr" lang="fr" aria-label="Français">FR</button></div><a class="nav-cta" href="index.html#projects">← All projects</a></div>
+</nav>
+<main id="p"><h1>80 GHz gm-boosted LC voltage-controlled oscillator</h1><p>Ongoing research · 2026</p><p>I study startup and frequency tuning in a millimeter-wave LC oscillator. I compare small-signal, harmonic-balance and transient simulations to investigate beating and gaps in the tuning sweep.</p><p>Cadence Virtuoso, Spectre, RFIC, LC VCO</p><ul><li><a href="research/index.html">Open my presentation</a></li><li><a href="research/Research_Presentation.pdf">Read the slides</a></li><li><a href="research/theory.html">Open the theory notes</a></li></ul></main>
+<script src="assets/data.js"></script>
+<script src="assets/fr.js"></script>
+<script src="assets/scenes.js"></script>
+<script src="assets/motion.js"></script>
+<script src="assets/project.js"></script>
+<script src="assets/i18n.js"></script>
+</body>
+</html>
